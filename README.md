@@ -75,9 +75,6 @@ Validation-based early stopping
         |
         v
 Held-out test evaluation
-        |
-        v
-Aggregation across 25 runs
 ```
 
 The industrial application context is shown below.
@@ -94,7 +91,7 @@ The default setting uses **1,000 industrial CAPL records** with **22 process var
 
 All preprocessing steps, including standardization and dynamic sample-weight estimation, are fitted using the training split only. Validation splits are used for early stopping and model selection, while held-out test splits are used for final evaluation.
 
-The runner records fold-level predictions, metrics, and training logs, and reports the mean and sample standard deviation across folds. Metrics include **RMSE, MAE, MAPE, R²**, and **BR_MAE**. Paired significance tests are performed using matched evaluation folds.
+The runner saves one JSON file per seed and fold with the split indices and held-out test metrics, including RMSE, MAE, MAPE, R², and boundary-region MAE (`Tail_MAE`).
 
 
 ## 🛠️ Installation

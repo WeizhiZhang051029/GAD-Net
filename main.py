@@ -17,6 +17,9 @@ from train import evaluate_model, train_gad_net
 from evaluate import compute_all_metrics
 
 
+SEEDS = (48, 60, 72, 66, 67)
+
+
 def set_run_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -60,24 +63,6 @@ def split_plan(y, seed):
         )
         yield fold, train, val, test
 
-
-def aggregate(rows):
-    if not rows:
-        raise ValueError("No completed runs to aggregate")
-    result = {}
-    for metric in sorted(rows[0]["metrics"]):
-        values = np.asarray([row["metrics"][metric] for row in rows], dtype=float)
-        mean = float(values.mean())
-        std = float(values.std(ddof=1)) if len(values) > 1 else 0.0
-        half = 1.96 * std / np.sqrt(len(values)) if len(values) > 1 else 0.0
-        result[metric] = {
-            "mean": mean,
-            "std": std,
-            "ci95_low": mean - half,
-            "ci95_high": mean + half,
-            "n": int(len(values)),
-        }
-    return result
 
 def run_main(data_path, device, output):
     os.makedirs(output, exist_ok=True)
@@ -128,24 +113,7 @@ def main():
     device = (torch.device(f"cuda:{args.gpu}")
               if args.gpu >= 0 and torch.cuda.is_available()
               else torch.device("cpu"))
-    rows = run_main(args.data, device, args.output)
-    payload = {
-        "metadata": {
-            "protocol": "stratified five-fold CV repeated with five independent random seeds; 20% test fold; validation is 15% of the remaining data",
-            "seeds": list(SEEDS),
-            "gpu": args.gpu,
-            "data": args.data,
-            "stratification": "yield-strength deciles",
-            "preprocessing_fit_on": "training fold only",
-            "test_evaluated_once": True,
-            "model": "GAD-Net main model",
-        },
-        "rows": rows,
-        "aggregate": aggregate(rows),
-    }
-    with open(os.path.join(args.output, "main_summary.json"), "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=2)
-    print(json.dumps(payload["aggregate"], ensure_ascii=False, indent=2))
+    run_main(args.data, device, args.output)
 
 
 if __name__ == "__main__":
