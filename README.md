@@ -62,7 +62,7 @@ Authorized CAPL production data
 Physical admissibility checks
         |
         v
-Stratified five-fold CV repeated with five seeds
+Five repeats of stratified five-fold CV
         |
         v
 Training-fold-only preprocessing and graph construction
@@ -87,11 +87,11 @@ The industrial application context is shown below.
 
 ## 📊 Experimental Protocol
 
-The default setting uses **1,000 industrial CAPL records** with **22 process variables**. Experiments are conducted with **five random seeds** and **five-fold stratified cross-validation** based on yield strength distribution.
+The default setting uses **1,000 industrial CAPL records** with **22 process variables**. The runner performs **five repeats of five-fold stratified cross-validation**, stratifying by yield strength.
 
 All preprocessing steps, including standardization and dynamic sample-weight estimation, are fitted using the training split only. Validation splits are used for early stopping and model selection, while held-out test splits are used for final evaluation.
 
-The runner saves one JSON file per seed and fold with the split indices and held-out test metrics, including RMSE, MAE, MAPE, R², and boundary-region MAE (`Tail_MAE`).
+The runner saves one JSON file per repeat and fold with the split indices and held-out test metrics, including RMSE, MAE, MAPE, R², and boundary-region MAE (`Tail_MAE`).
 
 
 ## 🛠️ Installation
@@ -135,6 +135,8 @@ python main.py \
     --output results_5fold_cv/main
 ```
 
+
+By default, each invocation draws fresh random states for the five repeats. To reproduce a run, pass the same integer via `--random-state`.
 
 The pipeline sequentially performs data loading, fold-specific preprocessing, graph construction, adaptive graph learning, model training, validation-based model selection, and held-out evaluation.
 

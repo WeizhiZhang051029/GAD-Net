@@ -17,7 +17,7 @@ from train import evaluate_model, train_gad_net
 from evaluate import compute_all_metrics
 
 
-SEEDS = (48, 60, 72, 66, 67)
+NUM_REPEATS = 5
 
 
 def set_run_seed(seed):
@@ -64,13 +64,14 @@ def split_plan(y, seed):
         yield fold, train, val, test
 
 
-def run_main(data_path, device, output):
+def run_main(data_path, device, output, random_state=None):
     os.makedirs(output, exist_ok=True)
     target = load_raw_data(data_path)[config.TARGET_COL].to_numpy(dtype=float)
     rows = []
-    for seed in SEEDS:
+    rng = random.Random(random_state)
+    for repeat, seed in enumerate(rng.sample(range(2**24), NUM_REPEATS), start=1):
         for fold, train_idx, val_idx, test_idx in split_plan(target, seed):
-            run_id = f"seed{seed}_fold{fold}"
+            run_id = f"repeat{repeat}_fold{fold}"
             set_run_seed(seed * 100 + fold)
             data = prepare_index_split(data_path, train_idx, val_idx, test_idx)
             graph = build_full_graph(data)
@@ -90,7 +91,7 @@ def run_main(data_path, device, output):
             metrics = compute_all_metrics(observed, predicted,
                                           tail_bounds=data["tail_bounds"])
             row = {
-                "seed": int(seed), "fold": int(fold), "run_id": run_id,
+                "repeat": repeat, "fold": int(fold), "run_id": run_id,
                 "train_n": int(len(train_idx)), "val_n": int(len(val_idx)),
                 "test_n": int(len(test_idx)),
                 "metrics": {key: float(value) for key, value in metrics.items()},
@@ -109,11 +110,12 @@ def main():
     parser.add_argument("--data", default=config.DATA_PATH)
     parser.add_argument("--gpu", type=int, default=0, help="GPU index; use -1 for CPU")
     parser.add_argument("--output", default="results_5fold_cv/main")
+    parser.add_argument("--random-state", type=int, help="Reproduce the five training repeats")
     args = parser.parse_args()
     device = (torch.device(f"cuda:{args.gpu}")
               if args.gpu >= 0 and torch.cuda.is_available()
               else torch.device("cpu"))
-    run_main(args.data, device, args.output)
+    run_main(args.data, device, args.output, args.random_state)
 
 
 if __name__ == "__main__":
