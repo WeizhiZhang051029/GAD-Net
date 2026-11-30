@@ -76,11 +76,11 @@ def compute_all_metrics(y_true, y_pred, tail_bounds=None):
 
 
         metrics["Tail_HR"] = compute_hit_rate(y_true_tail, y_pred_tail)
-        metrics["Tail_MAE"] = compute_mae(y_true_tail, y_pred_tail)
+        metrics["BR_MAE"] = compute_mae(y_true_tail, y_pred_tail)
 
     else:
         metrics["Tail_HR"] = 0.0
-        metrics["Tail_MAE"] = 0.0
+        metrics["BR_MAE"] = 0.0
 
 
     return metrics
